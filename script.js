@@ -44,6 +44,49 @@ const NOTES = [
 ];
 const NOTES_READY = [];
 
+/* THE SECRET LETTER — a letter in Hindi that she can't read yet. Each word she learns in class
+   lights up inside it; a line opens once all of its words are lit.
+   In `t`, a plain string is a joining word; ['shown text', 'word id'] is a word she has to learn
+   (ids are the `rm` values in words.js). */
+const LETTER = {
+  greeting: 'छोटी,',
+  lines: [
+    { id:'sundar',
+      t:[['तुम','tum'], 'बहुत', ['सुंदर','sundar'], 'हो।'],
+      rm:'Tum bahut sundar ho.',
+      en:'You are so beautiful.' },
+    { id:'hardin',
+      t:[['तुम्हारे','tum'], 'साथ हर', ['दिन','din'], ['अच्छा','achha'], 'लगता है।'],
+      rm:'Tumhaare saath har din achha lagta hai.',
+      en:'With you, every day feels good.' },
+    { id:'yaad',
+      t:[['सुबह','subah'], 'की', ['चाय','chai'], 'हो या', ['रात','raat'], 'का', ['चाँद','chaand'], '— मुझे', ['तुम्हारी','tum'], 'याद आती है।'],
+      rm:'Subah ki chai ho ya raat ka chaand — mujhe tumhaari yaad aati hai.',
+      en:'Whether it’s the morning chai or the moon at night, I find myself missing you.' },
+    { id:'haath',
+      t:['जब', ['मैं','main'], ['तुम्हारा','tum'], ['हाथ','haath'], 'पकड़ता हूँ, तो', ['सर्दी','sardi'], 'भी', ['गरम','garam'], 'लगती है।'],
+      rm:'Jab main tumhaara haath pakadta hoon, toh sardi bhi garam lagti hai.',
+      en:'When I hold your hand, even winter feels warm.' },
+    { id:'khushi',
+      t:[['तुम','tum'], 'मेरी', ['दोस्त','dost'], 'हो, और मेरी', ['ख़ुशी','khushi'], 'भी।'],
+      rm:'Tum meri dost ho, aur meri khushi bhi.',
+      en:'You’re my friend, and my happiness too.' },
+    { id:'ghar',
+      t:[['तुम्हारे','tum'], 'पास बैठकर,', ['दिल','dil'], 'को', ['घर','ghar'], 'जैसा लगता है।'],
+      rm:'Tumhaare paas baithkar, dil ko ghar jaisa lagta hai.',
+      en:'Sitting beside you, my heart feels at home.' }
+  ],
+  /* appears only after every line is open */
+  ps: { id:'baaki', hi:'बाक़ी बातें मैं तुम्हें सामने कहूँगा।',
+        rm:'Baaki baatein main tumhe saamne kahunga.',
+        en:'The rest, I want to tell you face to face.' },
+  signoff: '— तुम्हारा ओजस ♥',
+  textBack: 'I can read your letter now 🥹❤️ …so what’s “the rest”?'
+};
+/* lines Ojas has recorded himself: khat/<id>.m4a, then list the id here */
+const LETTER_VOICE = ['sundar', 'hardin'];
+const LETTER_WORDS_PER_ROUND = 2;   // how many not-yet-learned letter words each round brings in (3 in the long round)
+
 /* Looks. index.html picks the theme by date (see the top of that file). */
 const THEMES = {
   bollywood: { mqHi:'एक नई कहानी',   mqRm:'ek nayi kahani',                  tag:'EK NAYI KAHANI',      foot:'from Ojas, with love',     dateEmoji:'💌', season:'' },
@@ -91,7 +134,7 @@ const CONFIG = {
 };
 
 /* screens */
-const L = { MENU:0, ASK:1, CLASS:2, DATE:3, PLAN:4, FIN:5, RESULT:6, STREAK:7, NOTES:8 };
+const L = { MENU:0, ASK:1, CLASS:2, DATE:3, PLAN:4, FIN:5, RESULT:6, STREAK:7, NOTES:8, LETTER:9 };
 
 /* ---------------- pixel pig (her favourite animal), dressed for the season ---------------- */
 function drawPixels(svgEl, rows, palette){
@@ -174,6 +217,7 @@ let achievementShown = false;
 let calendarBooked = false;
 let quiz = [];          // [{ id, opts:[ids], picked:null|index }]
 let quizIndex = 0;
+let knownAtStart = new Set();   // what she knew when this round began (to spot words that newly light up)
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* nothing about a single visit is saved. What IS kept: which words she's met, her streak,
@@ -331,7 +375,14 @@ function newRound(size, firstId){
     phrases.forEach(p => exclude.add(p.id));
   }
 
-  const need = size - (firstId ? 1 : 0) - due.length - phrases.length;
+  let need = size - (firstId ? 1 : 0) - due.length - phrases.length;
+  /* a couple of words from the secret letter, top line first (missed ones wait for their review day) */
+  const letterPicks = letterWordIds()
+    .filter(id => !stats.learned.includes(id) && !stats.review[id] && !exclude.has(id))
+    .slice(0, Math.max(0, Math.min(size >= 10 ? LETTER_WORDS_PER_ROUND + 1 : LETTER_WORDS_PER_ROUND, need)));
+  letterPicks.forEach(id => exclude.add(id));
+  need -= letterPicks.length;
+  knownAtStart = new Set(stats.learned);
   const pool = WORDS.filter(w => !exclude.has(w.rm));
   const seen = loadSeen();
   const fresh = pool.filter(w => !seen.includes(w.rm));
@@ -348,7 +399,7 @@ function newRound(size, firstId){
     saveSeen([]);                       // new cycle begins
   }
   const dueIds = new Set(due.map(it => it.id));
-  const items = shuffle(picked.concat(due, phrases));
+  const items = shuffle(picked.concat(due, phrases, letterPicks.map(id => WORD_BY_ID[id])));
   if(firstId && WORD_BY_ID[firstId]) items.unshift(WORD_BY_ID[firstId]);
   quiz = items.map(it => {
     const sameKind = it.kind === 'phrase' ? PHRASES_ALL : WORDS;
@@ -427,7 +478,7 @@ function backTarget(n){
   if(n === L.CLASS) return mode === 'date' ? L.ASK : L.MENU;
   if(n === L.DATE) return L.CLASS;
   if(n === L.PLAN) return L.DATE;
-  if(n === L.RESULT || n === L.STREAK || n === L.NOTES) return L.MENU;
+  if(n === L.RESULT || n === L.STREAK || n === L.NOTES || n === L.LETTER) return L.MENU;
   return null;                          // start screen and the finale have no "back"
 }
 function refreshRemote(){
@@ -503,6 +554,7 @@ function refreshStart(){
   badge.classList.toggle('done', s.doneToday);
   badge.textContent = s.doneToday ? '✓ done' : (s.count > 0 ? 'keep 🔥' : 'start');
   refreshNotesLink();
+  refreshLetterButton();
 }
 
 function startDaily(){
@@ -671,6 +723,10 @@ function renderQuiz(opts){
     const tag = document.createElement('span'); tag.lang = 'hi'; tag.textContent = ' · आज का शब्द';
     $('qStep').append(tag);
   }
+  if(isNewLetterWord(q.id)){
+    const lt = document.createElement('span'); lt.className = 'rev'; lt.textContent = ' · 💌 IN YOUR LETTER';
+    $('qStep').append(lt);
+  }
   if(q.review){
     const rv = document.createElement('span'); rv.className = 'rev'; rv.textContent = ' · ↻ REVIEW';
     $('qStep').append(rv);
@@ -720,7 +776,8 @@ function revealAnswer(pickedIndex){
   const line = document.createElement('span');
   const back = right ? '' : (q.kind === 'phrase' ? ' We\'ll try it again soon.' : ' It\'ll come back soon.');
   line.textContent = (right ? 'Shabaash, Choti — ' : 'Koi baat nahi (no worries) — ')
-    + `${w.rm} means “${w.en}”.` + (w.after ? ' ' + w.after : '') + back;
+    + `${w.rm} means “${w.en}”.` + (w.after ? ' ' + w.after : '') + back
+    + (right && isNewLetterWord(q.id) ? ' It just lit up in your letter 💌' : '');
   qFeedback.append(hi, line);
   quizNext.disabled = false;
 }
@@ -793,6 +850,7 @@ function showResults(gift){
   const total = quiz.length * POINTS_PER_WORD;
   $('resScore').textContent = `${quizScore()} / ${total} pyaar points ♥`;
   $('resGift').hidden = !gift;
+  setLetterNudge($('resLetter'));
   const list = $('resWords');
   list.innerHTML = '';
   quiz.forEach(q => {
@@ -839,6 +897,7 @@ function showStreak(o){
   $('twHi').textContent = w.hi;
   $('twRm').textContent = s.doneToday ? `${w.rm} · ${w.en}` : w.rm;
   $('stGift').hidden = !o.gift;
+  setLetterNudge($('stLetter'));
   $('stAction').innerHTML = '';
   const hi = document.createElement('span'); hi.lang = 'hi';
   hi.textContent = s.doneToday ? 'और सीखें' : 'आज का शब्द';
@@ -854,6 +913,124 @@ $('stAction').addEventListener('click', ()=>{
 });
 $('twListen').addEventListener('click', ()=> playWord(todaysWord(), $('twListen'), null));
 $('stHome').addEventListener('click', ()=>{ blip(320, 0.06); setLevel(L.MENU); });
+
+/* ---------------- the secret letter ---------------- */
+function letterWordIds(){
+  return [...new Set(LETTER.lines.flatMap(l => l.t.filter(Array.isArray).map(k => k[1])))].filter(id => WORD_BY_ID[id]);
+}
+function letterProgress(){
+  const ids = letterWordIds();
+  const have = ids.filter(id => stats.learned.includes(id)).length;
+  return { have, total: ids.length, done: have === ids.length };
+}
+function lineOpen(line){ return line.t.filter(Array.isArray).every(k => stats.learned.includes(k[1])); }
+function isNewLetterWord(id){ return !knownAtStart.has(id) && letterWordIds().includes(id); }
+function litThisRound(){ return quiz.filter(q => isNewLetterWord(q.id) && stats.learned.includes(q.id)).length; }
+/* the "your letter changed" button shown after a round */
+function setLetterNudge(btn){
+  const n = litThisRound();
+  btn.hidden = n === 0;
+  btn.textContent = letterProgress().done
+    ? '💌 your letter is ready — read it'
+    : `💌 ${n} new word${n === 1 ? '' : 's'} lit up in your letter`;
+}
+function refreshLetterButton(){
+  const p = letterProgress();
+  const badge = $('letterBadge');
+  badge.textContent = p.done ? 'open ♥' : `${p.have}/${p.total}`;
+  badge.classList.toggle('done', p.done);
+  $('letterSub').textContent = p.done ? 'you can read all of it now' : 'can you read it yet?';
+  $('optLetter').classList.toggle('fresh', !stats.letterOpened);
+}
+function el(tag, cls, text){
+  const n = document.createElement(tag);
+  if(cls) n.className = cls;
+  if(text !== undefined) n.textContent = text;
+  return n;
+}
+function tapLetterWord(id, shown, btn){
+  const w = WORD_BY_ID[id];
+  $('letterHint').textContent = shown === w.hi ? `${w.hi} · ${w.rm} · ${w.en}` : `${shown} comes from ${w.hi} · ${w.rm} · ${w.en}`;
+  playWord(w, btn, null);
+}
+function showLetter(){
+  const p = letterProgress();
+  const seen = new Set(stats.letterSeen || []);
+  const body = $('letterBody');
+  body.innerHTML = '';
+  const greet = el('p', 'k-greet', LETTER.greeting); greet.lang = 'hi';
+  body.appendChild(greet);
+  let reveals = 0;
+  LETTER.lines.forEach(line => {
+    const open = lineOpen(line);
+    const box = el('div', 'k-line' + (open ? ' open' : ''));
+    const hi = el('p', 'k-hi'); hi.lang = 'hi';
+    line.t.forEach((tok, i) => {
+      if(i) hi.appendChild(document.createTextNode(' '));
+      if(Array.isArray(tok)){
+        const [shown, id] = tok;
+        const lit = stats.learned.includes(id);
+        const b = el('button', 'k-word ' + (lit ? 'lit' : 'locked'), shown);
+        b.type = 'button';
+        if(lit) b.addEventListener('click', () => tapLetterWord(id, shown, b));
+        else {
+          b.setAttribute('aria-label', 'a word you have not learned yet');
+          b.addEventListener('click', () => { blip(220, 0.08); $('letterHint').textContent = '🔒 you haven’t learned this one yet — it’s coming up in class'; });
+        }
+        hi.appendChild(b);
+      } else {
+        /* joining words stay blurred until the whole line opens */
+        const s = el('span', open ? '' : 'k-veil', tok);
+        if(!open) s.setAttribute('aria-hidden', 'true');
+        hi.appendChild(s);
+      }
+    });
+    box.appendChild(hi);
+    if(open){
+      box.append(el('p', 'k-rm', line.rm), el('p', 'k-en', line.en));
+      if(LETTER_VOICE.includes(line.id)){
+        const v = el('button', 'k-voice', '▶ hear Ojas say it');
+        v.type = 'button';
+        v.addEventListener('click', () => playSrc(`khat/${line.id}.m4a`, v, () => showToast('couldn’t play it — try again')));
+        box.appendChild(v);
+      }
+      if(!seen.has(line.id)){ box.classList.add('reveal'); box.style.animationDelay = (0.35 + reveals * 0.45) + 's'; reveals++; seen.add(line.id); }
+    }
+    body.appendChild(box);
+  });
+  const firstFinish = p.done && !seen.has(LETTER.ps.id);
+  if(p.done){
+    const box = el('div', 'k-line open k-ps');
+    const hi = el('p', 'k-hi', LETTER.ps.hi); hi.lang = 'hi';
+    box.append(hi, el('p', 'k-rm', LETTER.ps.rm), el('p', 'k-en', LETTER.ps.en));
+    if(LETTER_VOICE.includes(LETTER.ps.id)){
+      const v = el('button', 'k-voice', '▶ hear Ojas say it');
+      v.type = 'button';
+      v.addEventListener('click', () => playSrc(`khat/${LETTER.ps.id}.m4a`, v, () => showToast('couldn’t play it — try again')));
+      box.appendChild(v);
+    }
+    const sign = el('p', 'signoff', LETTER.signoff); sign.lang = 'hi';
+    box.appendChild(sign);
+    seen.add(LETTER.ps.id);
+    body.appendChild(box);
+  }
+  $('letterCount').textContent = p.done ? 'all yours now ♥' : `${p.have} of ${p.total} words lit`;
+  $('letterBar').style.width = Math.round(100 * p.have / p.total) + '%';
+  $('letterHint').textContent = p.done ? 'tap any word to hear it'
+    : p.have ? 'tap a glowing word to hear it' : 'every word you learn in class lights up here';
+  $('letterLearn').hidden = p.done;
+  $('letterReply').hidden = !p.done;
+  $('letterReply').href = `sms:${OJAS_PHONE}&body=${encodeURIComponent(LETTER.textBack)}`;
+  stats.letterSeen = [...seen];
+  stats.letterOpened = true;
+  saveStats();
+  body.scrollTop = 0;
+  setLevel(L.LETTER);
+  if(firstFinish){ launchConfetti(); showToast('💌 शाबाश, छोटी!', 3200); }
+}
+['optLetter', 'resLetter', 'stLetter'].forEach(id => $(id).addEventListener('click', () => { blip(880, 0.12); showLetter(); }));
+$('letterLearn').addEventListener('click', ()=>{ blip(880, 0.12); startLearn(); });
+$('letterHome').addEventListener('click', ()=>{ blip(320, 0.06); setLevel(L.MENU); });
 
 /* ---------------- voice notes from Ojas ---------------- */
 function readyNotes(){ return NOTES.filter(n => NOTES_READY.includes(n.id)); }

@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Yatra+One&family=Rozha+One&family=Mountains+of+Christmas:wght@700&family=Limelight&family=Pacifico&display=swap" rel="stylesheet">
-<meta name="app-version" content="2026-11-20.1">
+<meta name="app-version" content="2026-11-29.1">
 <script>
 /* Keeps a home-screen copy of the app current. On every load (and whenever the app is brought
    back to the front) it asks the server for the live version number; if this page is older it
@@ -49,7 +49,7 @@
   check();
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=2026-11-20.1">
+<link rel="stylesheet" href="style.css?v=2026-11-29.1">
 <title>Ek Nayi Kahani — for MacKenzie</title>
 <meta name="description" content="a little something, for Choti">
 <meta property="og:title" content="Ek Nayi Kahani">
@@ -127,6 +127,11 @@
         <button class="menu-btn menu-learn" id="optLearn">
           <span class="em" aria-hidden="true">📖</span>
           <span class="mt"><b>I’m just here to learn Hindi</b><small lang="hi">मैं बस हिंदी सीखने आई हूँ</small></span>
+        </button>
+        <button class="menu-btn menu-letter" id="optLetter">
+          <span class="em" aria-hidden="true">✉️</span>
+          <span class="mt"><b>A letter for you</b><small id="letterSub">can you read it yet?</small></span>
+          <span class="badge" id="letterBadge"></span>
         </button>
       </div>
       <button class="notes-link" id="notesLink" hidden>🎧 notes from Ojas</button>
@@ -226,6 +231,7 @@
       <h1 class="headline-hi md" lang="hi">शाबाश, छोटी!</h1>
       <p class="roman" id="resScore"></p>
       <button class="gift" id="resGift" hidden>🎁 Ojas left you a voice note</button>
+      <button class="gift" id="resLetter" hidden></button>
       <ul class="result-words" id="resWords"></ul>
       <p class="met" id="resMet"></p>
       <button class="lockbtn" id="learnAgain"><span lang="hi">और सीखें</span> · ANOTHER ROUND</button>
@@ -239,6 +245,7 @@
       <p class="roman" id="stLine"></p>
       <ul class="week-row" id="weekRow"></ul>
       <button class="gift" id="stGift" hidden>🎁 Ojas left you a voice note</button>
+      <button class="gift" id="stLetter" hidden></button>
       <div class="today-card" id="todayCard">
         <div class="step">TODAY’S WORD · <span lang="hi">आज का शब्द</span></div>
         <div class="tw-hi" id="twHi" lang="hi"></div>
@@ -248,6 +255,19 @@
       <button class="lockbtn" id="stAction"></button>
       <p class="fine" id="stFine"></p>
       <button class="replay" id="stHome">← <span lang="hi">शुरुआत</span> · back to start</button>
+    </section>
+
+    <!-- THE SECRET LETTER -->
+    <section class="level" data-level="9">
+      <div class="level-tag"><span lang="hi">तुम्हारे लिए एक ख़त</span> · A LETTER FOR YOU</div>
+      <div class="note-window k-window">
+        <div class="note-head k-head"><span id="letterCount"></span><span class="k-track"><i id="letterBar"></i></span></div>
+        <div class="note-body k-body" id="letterBody"></div>
+      </div>
+      <p class="k-hint" id="letterHint" aria-live="polite"></p>
+      <button class="lockbtn" id="letterLearn"><span lang="hi">और सीखें</span> · LIGHT UP MORE WORDS</button>
+      <a class="sendbtn" id="letterReply" href="#" hidden>TEXT OJAS BACK 💌</a>
+      <button class="replay" id="letterHome">← <span lang="hi">शुरुआत</span> · back to start</button>
     </section>
 
     <!-- VOICE NOTES FROM OJAS -->
@@ -269,9 +289,9 @@
 
 <footer><span lang="hi">ओजस की तरफ़ से</span> · <span class="festive" id="footFestive">from Ojas, with love</span></footer>
 
-<script src="phrases.js?v=2026-11-20.1"></script>
-<script src="words.js?v=2026-11-20.1"></script>
-<script src="script.js?v=2026-11-20.1"></script>
+<script src="phrases.js?v=2026-11-29.1"></script>
+<script src="words.js?v=2026-11-29.1"></script>
+<script src="script.js?v=2026-11-29.1"></script>
 
 </body>
 </html>
