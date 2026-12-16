@@ -20,7 +20,6 @@ const TOD_START_HOUR = { morning: 10, afternoon: 14, evening: 18, night: 20 };
 const EVENT_DURATION_HOURS = 2;
 
 /* Hindi class — words per round */
-const DATE_ROUND_SIZE = 5;     // the short version inside the date path
 const DAILY_ROUND_SIZE = 5;    // today's word + 4 more
 const LEARN_ROUND_SIZE = 10;   // "I'm just here to learn Hindi"
 const POINTS_PER_WORD = 10;
@@ -419,8 +418,8 @@ function canForward(n){
 }
 function backTarget(n){
   if(n === L.ASK) return L.MENU;
-  if(n === L.CLASS) return mode === 'date' ? L.ASK : L.MENU;
-  if(n === L.DATE) return L.CLASS;
+  if(n === L.CLASS) return L.MENU;
+  if(n === L.DATE) return L.ASK;
   if(n === L.PLAN) return L.DATE;
   if(n === L.RESULT || n === L.STREAK || n === L.NOTES || n === L.LETTER || n === L.DOORS || n === L.REPLY || n === L.SAY) return L.MENU;
   return null;                          // start screen and the finale have no "back"
@@ -430,20 +429,21 @@ function refreshRemote(){
   backBtn.disabled = backTarget(n) === null;
   nextBtn.disabled = !canForward(n);
 }
-const CLASS_TAGS = { date:'ACT II — HINDI CLASS', learn:'HINDI CLASS', daily:'TODAY’S WORD + 4 MORE' };
+const CLASS_TAGS = { learn:'HINDI CLASS', daily:'TODAY’S WORD + 4 MORE' };
 function setLevel(n){
   if(n !== L.SAY) stopSayRecording();
   if(currentAudio){ currentAudio.pause(); currentAudio = null; }
   document.querySelectorAll('.level').forEach(el=>{
     el.classList.toggle('active', Number(el.dataset.level) === n);
   });
-  /* progress pips only make sense on the date path (acts I–V) */
-  const showPips = mode === 'date' && n >= L.ASK && n <= L.FIN;
+  /* progress pips only make sense on the date path (acts I–IV) */
+  const act = [L.ASK, L.DATE, L.PLAN, L.FIN].indexOf(n);
+  const showPips = mode === 'date' && act >= 0;
   $('pips').classList.toggle('off', !showPips);
   document.querySelectorAll('.pip').forEach(p=>{
-    p.classList.toggle('done', showPips && Number(p.dataset.pip) <= n - 1);
+    p.classList.toggle('done', showPips && Number(p.dataset.pip) <= act);
   });
-  $('classTag').textContent = CLASS_TAGS[mode];
+  if(CLASS_TAGS[mode]) $('classTag').textContent = CLASS_TAGS[mode];
   if(n === L.MENU) refreshStart();
   refreshRemote();
   if(n === L.ASK) placeNo();
@@ -518,8 +518,6 @@ function startLearn(){
 $('optDate').addEventListener('click', ()=>{
   blip(880, 0.12);
   mode = 'date';
-  newRound(DATE_ROUND_SIZE);
-  renderQuiz();
   setLevel(L.ASK);
 });
 $('optDaily').addEventListener('click', ()=>{
@@ -624,8 +622,7 @@ if(document.fonts && document.fonts.ready) document.fonts.ready.then(placeNo);
 
 yesBtn.addEventListener('click', ()=>{
   blip(880, 0.12);
-  setLevel(L.CLASS);
-  renderQuiz({ autoplay:true });
+  setLevel(L.DATE);
 });
 
 /* ---------------- Hindi class ---------------- */
@@ -696,8 +693,7 @@ function renderQuiz(opts){
   const last = quizIndex === quiz.length - 1;
   quizNext.textContent = !last ? (q.kind === 'phrase' || (quiz[quizIndex + 1] && quiz[quizIndex + 1].kind === 'phrase') ? 'अगला · NEXT →' : 'अगला शब्द · NEXT WORD →')
     : mode === 'learn' ? 'नतीजा · SEE HOW I DID →'
-    : mode === 'daily' ? 'पूरा · FINISH 🔥'
-    : 'आगे चलें · CONTINUE →';
+    : 'पूरा · FINISH 🔥';
   if(q.picked !== null) revealAnswer(q.picked);
   else quizNext.disabled = true;
   $('qPoints').textContent = pointsText();
@@ -762,11 +758,7 @@ function finishRound(){
   reportRound(mode, after.count);
   const firstToday = !before.doneToday;
 
-  if(mode === 'date'){
-    setLevel(L.DATE);
-    if(fresh.length) showToast('🎁 new voice note from Ojas');
-    else if(firstToday) showToast(`🔥 ${after.count}-day streak`);
-  } else if(mode === 'learn'){
+  if(mode === 'learn'){
     showResults(fresh.length > 0);
     setLevel(L.RESULT);
     if(firstToday) showToast(`🔥 ${after.count}-day streak`);
@@ -1016,7 +1008,6 @@ function applyVault(d, key){
   LETTER = d.letter; LETTER_VOICE = d.voice || []; LOVE = d.love; DOORS = d.doors || [];
   document.body.classList.remove('vault-pending', 'vault-locked');
   refreshStart();
-  if(activeLevel() === L.MENU){ newRound(DATE_ROUND_SIZE); renderQuiz(); }   // so the letter's words can join the round
   loadCountdown();
   prefetchLetterVoice();
   if(window.__fitPoster) window.__fitPoster();
@@ -1373,7 +1364,7 @@ $('resGift').addEventListener('click', openNotes);
 $('stGift').addEventListener('click', openNotes);
 $('notesHome').addEventListener('click', ()=>{ blip(320, 0.06); setLevel(L.MENU); });
 
-/* ---------------- Act III: the date ---------------- */
+/* ---------------- Act II: the date ---------------- */
 const today = new Date();
 dateInput.min = `${today.getFullYear()}-${pad2(today.getMonth()+1)}-${pad2(today.getDate())}`;
 
@@ -1396,7 +1387,7 @@ dateNext.addEventListener('click', ()=>{
   setLevel(L.PLAN);
 });
 
-/* ---------------- Act IV: the plan ---------------- */
+/* ---------------- Act III: the plan ---------------- */
 const grid = $('activityGrid');
 CONFIG.activities.forEach(act=>{
   const btn = document.createElement('button');
@@ -1467,7 +1458,7 @@ $('conflictBack').addEventListener('click', ()=>{
   setLevel(L.DATE);
 });
 
-/* ---------------- Act V: the note ---------------- */
+/* ---------------- Act IV: the note ---------------- */
 function makeVerse(v){
   const wrap = document.createElement('div');
   wrap.className = 'verse';
@@ -1503,12 +1494,6 @@ function buildNote(){
   }
   if(LOVE) body.appendChild(makeVerse(LOVE.closing));
 
-  if(quiz.length && quiz.every(q => q.picked !== null)){
-    const stamp = document.createElement('div');
-    stamp.className = 'stamp';
-    stamp.textContent = pointsText();
-    body.appendChild(stamp);
-  }
   const sign = document.createElement('div');
   sign.className = 'signoff'; sign.lang = 'hi';
   sign.textContent = LOVE ? LOVE.signoff : '';
@@ -1676,8 +1661,6 @@ $('soundToggle').addEventListener('click', (e)=>{
 /* ---------------- boot: always the start screen ---------------- */
 setListenMode(listenMode);
 checkNotes();
-newRound(DATE_ROUND_SIZE);
-renderQuiz();
 refreshLockIn();
 setLevel(L.MENU);
 bootVault();
