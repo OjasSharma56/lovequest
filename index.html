@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="bollywood">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#2b0a17">
+<script>
+/* Picks the look by date, every year, with no push needed:
+   Christmas Nov 16 – Dec 27 · New Year Dec 28 – Jan 6 · Valentine's Feb 1 – 15 · Bollywood the rest.
+   Add ?theme=xmas|newyear|valentine|bollywood to the URL to preview one. */
+(function(){
+  var d = new Date(), m = d.getMonth() + 1, day = d.getDate(), t = 'bollywood';
+  if ((m === 11 && day >= 16) || (m === 12 && day <= 27)) t = 'xmas';
+  else if ((m === 12 && day >= 28) || (m === 1 && day <= 6)) t = 'newyear';
+  else if (m === 2 && day <= 15) t = 'valentine';
+  var q = location.search.match(/[?&]theme=(bollywood|xmas|newyear|valentine)/);
+  if (q) t = q[1];
+  document.documentElement.setAttribute('data-theme', t);
+  var colors = { bollywood:'#2b0a17', xmas:'#0f2e22', newyear:'#0c1230', valentine:'#4d0c24' };
+  document.querySelector('meta[name="theme-color"]').content = colors[t];
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Yatra+One&family=Rozha+One&family=Mountains+of+Christmas:wght@700&family=Limelight&family=Pacifico&display=swap" rel="stylesheet">
+<meta name="app-version" content="2026-12-16.1">
+<script>
+/* Keeps a home-screen copy of the app current. On every load (and whenever the app is brought
+   back to the front) it asks the server for the live version number; if this page is older it
+   hops to a fresh copy. A new URL can never be answered from the old cache. */
+(function(){
+  var meta = document.querySelector('meta[name="app-version"]');
+  var mine = meta && meta.content;
+  function check(){
+    if(!window.fetch || !mine) return;
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = ctl && setTimeout(function(){ ctl.abort(); }, 5000);
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if(timer) clearTimeout(timer);
+        if(!j || !j.v || j.v === mine) return;
+        if(location.search.indexOf('v=' + j.v) !== -1) return;   // already tried this version
+        location.replace(location.pathname + '?v=' + encodeURIComponent(j.v));
+      })
+      .catch(function(){});
+  }
+  window.__checkForUpdate = check;
+  check();
+})();
+</script>
+<link rel="stylesheet" href="style.css?v=2026-12-16.1">
+<title>Ek Nayi Kahani — for MacKenzie</title>
+<meta name="description" content="a little something, for Choti">
+<meta property="og:title" content="Ek Nayi Kahani">
+<meta property="og:description" content="a little something, for Choti">
+<meta property="og:image" content="https://ojassharma56.github.io/lovequest/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%B7%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kahani">
+</head>
+<body>
+
+<a class="skip-link" href="#screen">Skip to content</a>
+
+<div id="ambient"></div>
+
+<main class="poster">
+  <div class="edge edge-l" aria-hidden="true"></div>
+  <div class="edge edge-r" aria-hidden="true"></div>
+
+  <header class="marquee">
+    <span class="marquee-title">
+      <span class="hi" lang="hi" id="mqHi">एक नई कहानी</span>
+      <span class="rm" id="mqRm">ek nayi kahani</span>
+    </span>
+    <button class="sound-toggle" id="soundToggle" aria-pressed="false">♪ off</button>
+  </header>
+
+  <div class="pips" id="pips" aria-hidden="true">
+    <span class="pip" data-pip="0"></span>
+    <span class="pip" data-pip="1"></span>
+    <span class="pip" data-pip="2"></span>
+    <span class="pip" data-pip="3"></span>
+    <span class="pip" data-pip="4"></span>
+  </div>
+
+  <div class="globe">
+  <div class="snowcap" aria-hidden="true"></div>
+  <div class="reel" id="screen">
+    <div class="grain"></div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <div class="conflict-modal" id="conflictModal">
+      <div class="conflict-card">
+        <div class="conflict-title">⏰ that time's taken</div>
+        <div class="conflict-msg" id="conflictMsg"></div>
+        <button class="lockbtn" id="conflictBack"><span lang="hi">दूसरा समय</span> · PICK ANOTHER</button>
+      </div>
+    </div>
+
+    <!-- START — pick a path -->
+    <section class="level active" data-level="0">
+      <div class="level-tag" id="startTag">EK NAYI KAHANI</div>
+      <div class="seal seal-sm" aria-hidden="true"><svg id="pigSprite" class="sprite" width="52" height="52"></svg></div>
+      <h1 class="headline-hi md" lang="hi">नमस्ते, छोटी</h1>
+      <button class="streak-chip" id="streakChip" aria-label="Your streak">
+        <span class="flame" aria-hidden="true">🔥</span>
+        <b id="chipCount">0</b>
+        <span class="st-text" id="chipText">day streak</span>
+        <span class="week-mini" id="weekMini" aria-hidden="true"></span>
+      </button>
+      <div class="countdown" id="countdown" hidden></div>
+      <div class="menu">
+        <button class="menu-btn menu-date" id="optDate">
+          <span class="em" aria-hidden="true" id="dateEmoji">💌</span>
+          <span class="mt"><b>Ojas has a question</b><small lang="hi">ओजस को तुमसे कुछ पूछना है</small></span>
+        </button>
+        <button class="menu-btn menu-daily" id="optDaily">
+          <span class="em" aria-hidden="true">🔥</span>
+          <span class="mt"><b>Today’s word</b><small lang="hi">आज का शब्द · aaj ka shabd</small></span>
+          <span class="badge" id="dailyBadge"></span>
+        </button>
+        <button class="menu-btn menu-learn" id="optLearn">
+          <span class="em" aria-hidden="true">📖</span>
+          <span class="mt"><b>I’m just here to learn Hindi</b><small lang="hi">मैं बस हिंदी सीखने आई हूँ</small></span>
+        </button>
+        <button class="menu-btn menu-letter" id="optLetter">
+          <span class="em" aria-hidden="true">✉️</span>
+          <span class="mt"><b>A letter for you</b><small id="letterSub">can you read it yet?</small></span>
+          <span class="badge" id="letterBadge"></span>
+        </button>
+      </div>
+      <div class="menu-mini">
+        <button class="mini-btn" id="optDoors" hidden><span class="em" aria-hidden="true">🎄</span><b>10 doors</b><i class="dot" id="doorDot" hidden></i></button>
+        <button class="mini-btn" id="optReply"><span class="em" aria-hidden="true">✍️</span><b>Write to Ojas</b></button>
+        <button class="mini-btn" id="optSay"><span class="em" aria-hidden="true">🎙️</span><b>Say it</b></button>
+      </div>
+      <button class="notes-link" id="notesLink" hidden>🎧 notes from Ojas</button>
+    </section>
+
+    <!-- ACT I — THE ASK -->
+    <section class="level" data-level="1">
+      <div class="level-tag">ACT I — THE ASK</div>
+      <div class="seal" aria-hidden="true"><svg id="pigSprite2" class="sprite" width="64" height="64"></svg></div>
+      <p class="address">MacKenzie,</p>
+      <h1 class="headline-hi" id="question" lang="hi">डेट पे चलें?</h1>
+      <p class="roman">date pe chalein?</p>
+      <p class="subtitle">“Shall we go on a date?”</p>
+      <div class="ask-row">
+        <button class="btn btn-yes" id="yesBtn"><span class="hi" lang="hi">हाँ</span><span class="rm">haan</span></button>
+        <button class="btn btn-no" id="noBtn"><span class="hi" lang="hi">नहीं</span><span class="rm">nahi</span></button>
+      </div>
+      <div class="evade-counter" id="evadeCounter">haan = yes · nahi = no</div>
+    </section>
+
+    <!-- ACT II — HINDI CLASS (also the daily word and the learn-only path) -->
+    <section class="level" data-level="2">
+      <div class="level-tag" id="classTag">ACT II — HINDI CLASS</div>
+      <h1 class="headline-hi md" lang="hi">छोटी की हिंदी क्लास</h1>
+      <div class="mode-toggle" id="modeToggle" role="group" aria-label="How to practise">
+        <button id="modeRead" class="on" aria-pressed="true">👀 read</button>
+        <button id="modeListen" aria-pressed="false">👂 listen</button>
+      </div>
+      <div class="word-card">
+        <div class="step" id="qStep">WORD 1 / 5</div>
+        <div class="word-hi" id="qWord" lang="hi"></div>
+        <div class="word-rm" id="qRoman"></div>
+        <button class="listen" id="qListen">🔊 listen</button>
+        <div class="listen-note" id="qListenNote" aria-live="polite"></div>
+      </div>
+      <div class="opts" id="qOpts"></div>
+      <div class="feedback" id="qFeedback" aria-live="polite"></div>
+      <div class="points" id="qPoints"></div>
+      <button class="lockbtn" id="quizNext" disabled></button>
+    </section>
+
+    <!-- ACT III — THE DATE -->
+    <section class="level" data-level="3">
+      <div class="level-tag">ACT III — THE DATE</div>
+      <h1 class="headline-hi" lang="hi">कब मिलें?</h1>
+      <p class="roman">kab milein? <span class="tr">· when shall we meet?</span></p>
+      <div class="col">
+        <div class="field-card">
+          <label class="field-label" for="dateInput"><span lang="hi">तारीख़</span> · DATE</label>
+          <input type="date" id="dateInput">
+        </div>
+        <div class="field-card">
+          <span class="field-label"><span lang="hi">समय</span> · TIME OF DAY</span>
+          <div class="chip-row" id="todChips">
+            <button class="chip" data-tod="morning"><span class="hi" lang="hi">सुबह</span><span class="rm">subah · morning</span></button>
+            <button class="chip" data-tod="afternoon"><span class="hi" lang="hi">दोपहर</span><span class="rm">dopahar · afternoon</span></button>
+            <button class="chip" data-tod="evening"><span class="hi" lang="hi">शाम</span><span class="rm">shaam · evening</span></button>
+            <button class="chip" data-tod="night"><span class="hi" lang="hi">रात</span><span class="rm">raat · night</span></button>
+          </div>
+        </div>
+        <button class="lockbtn" id="dateNext" disabled><span lang="hi">आगे चलें</span> · CONTINUE →</button>
+      </div>
+    </section>
+
+    <!-- ACT IV — THE PLAN -->
+    <section class="level" data-level="4">
+      <div class="level-tag">ACT IV — THE PLAN</div>
+      <h1 class="headline-hi" lang="hi">क्या करें?</h1>
+      <p class="roman">kya karein? <span class="tr">· what shall we do?</span></p>
+      <div class="grid" id="activityGrid"></div>
+      <div class="field-card field-card-tight">
+        <label class="field-label" for="customActivity"><span lang="hi">या कुछ और</span> · OR SOMETHING ELSE</label>
+        <input type="text" id="customActivity" placeholder="your idea…" maxlength="60">
+      </div>
+      <button class="lockbtn" id="lockIn" disabled>पक्का · LOCK IT IN</button>
+    </section>
+
+    <!-- ACT V — FIN -->
+    <section class="level" data-level="5">
+      <div class="level-tag">ACT V — FIN</div>
+      <h1 class="headline-hi md" lang="hi">तुम्हारे लिए</h1>
+      <p class="roman">tumhare liye <span class="tr">· for you</span></p>
+      <div class="note-window">
+        <div class="note-head"><span lang="hi">ख़त</span> · khat</div>
+        <div class="note-body" id="noteBody"></div>
+        <div class="scroll-cue" id="scrollCue" aria-hidden="true">↓ MORE BELOW ↓</div>
+      </div>
+      <div class="cal-status" id="calStatus"></div>
+      <a class="sendbtn" id="sendToOjas" href="#">SEND TO OJAS 💌</a>
+      <div class="send-hint">opens Messages with your picks filled in</div>
+      <button class="replay" id="replay">↺ <span lang="hi">फिर से</span> · play again</button>
+    </section>
+
+    <!-- HINDI CLASS — results (learn-only path) -->
+    <section class="level" data-level="6">
+      <div class="level-tag">HINDI CLASS — DONE</div>
+      <h1 class="headline-hi md" lang="hi">शाबाश, छोटी!</h1>
+      <p class="roman" id="resScore"></p>
+      <button class="gift" id="resGift" hidden>🎁 Ojas left you a voice note</button>
+      <button class="gift" id="resLetter" hidden></button>
+      <ul class="result-words" id="resWords"></ul>
+      <p class="met" id="resMet"></p>
+      <button class="lockbtn" id="learnAgain"><span lang="hi">और सीखें</span> · ANOTHER ROUND</button>
+      <button class="replay" id="learnHome">← <span lang="hi">शुरुआत</span> · back to start</button>
+    </section>
+
+    <!-- STREAK -->
+    <section class="level" data-level="7">
+      <div class="level-tag"><span lang="hi">लगातार</span> · STREAK</div>
+      <div class="flame-big" id="flameBig"><span aria-hidden="true">🔥</span><b id="stCount">0</b></div>
+      <p class="roman" id="stLine"></p>
+      <ul class="week-row" id="weekRow"></ul>
+      <button class="gift" id="stGift" hidden>🎁 Ojas left you a voice note</button>
+      <button class="gift" id="stLetter" hidden></button>
+      <div class="today-card" id="todayCard">
+        <div class="step">TODAY’S WORD · <span lang="hi">आज का शब्द</span></div>
+        <div class="tw-hi" id="twHi" lang="hi"></div>
+        <div class="tw-rm" id="twRm"></div>
+        <button class="listen" id="twListen">🔊 listen</button>
+      </div>
+      <button class="lockbtn" id="stAction"></button>
+      <p class="fine" id="stFine"></p>
+      <button class="replay" id="stHome">← <span lang="hi">शुरुआत</span> · back to start</button>
+    </section>
+
+    <!-- THE SECRET LETTER -->
+    <section class="level" data-level="9">
+      <div class="level-tag"><span lang="hi">तुम्हारे लिए एक ख़त</span> · A LETTER FOR YOU</div>
+      <div class="note-window k-window">
+        <div class="note-head k-head"><span id="letterCount"></span><span class="k-track"><i id="letterBar"></i></span></div>
+        <div class="note-body k-body" id="letterBody"></div>
+      </div>
+      <p class="k-hint" id="letterHint" aria-live="polite"></p>
+      <button class="lockbtn" id="letterLearn"><span lang="hi">और सीखें</span> · LIGHT UP MORE WORDS</button>
+      <a class="sendbtn" id="letterReply" href="#" hidden>TEXT OJAS BACK 💌</a>
+      <button class="replay" id="letterHome">← <span lang="hi">शुरुआत</span> · back to start</button>
+    </section>
+
+    <section class="level" data-level="10">
+      <div class="level-tag"><span lang="hi">क्रिसमस के दरवाज़े</span> · CHRISTMAS DOORS</div>
+      <div class="door-grid" id="doorGrid"></div>
+      <div class="door-card" id="doorCard" hidden></div>
+      <p class="k-hint" id="doorHint" aria-live="polite"></p>
+      <button class="replay" id="doorHome">← <span lang="hi">शुरुआत</span> · back to start</button>
+    </section>
+
+    <section class="level" data-level="11">
+      <div class="level-tag"><span lang="hi">ओजस को लिखो</span> · WRITE TO OJAS</div>
+      <div class="rp-patterns" id="rpPatterns"></div>
+      <div class="rp-line" id="rpLine" aria-live="polite"></div>
+      <p class="rp-rm" id="rpRm"></p>
+      <div class="rp-bank" id="rpBank"></div>
+      <a class="sendbtn" id="rpSend" href="#">SEND TO OJAS 💌</a>
+      <button class="replay" id="rpClear">clear</button>
+      <button class="replay" id="rpHome">← <span lang="hi">शुरुआत</span> · back to start</button>
+    </section>
+
+    <section class="level" data-level="12">
+      <div class="level-tag"><span lang="hi">ओजस की तरह बोलो</span> · SAY IT LIKE OJAS</div>
+      <p class="say-hi" id="sayHi" lang="hi"></p>
+      <p class="roman" id="sayRm"></p>
+      <p class="subtitle" id="sayEn"></p>
+      <button class="say-btn" id="sayHear">🔊 hear Ojas</button>
+      <button class="say-btn say-rec" id="sayRec">🎙️ record me</button>
+      <button class="say-btn" id="sayPlay" disabled>▶ play me</button>
+      <p class="k-hint" id="sayNote" aria-live="polite"></p>
+      <button class="lockbtn" id="sayNext">NEXT WORD →</button>
+      <button class="replay" id="sayHome">← <span lang="hi">शुरुआत</span> · back to start</button>
+    </section>
+
+    <!-- VOICE NOTES FROM OJAS -->
+    <section class="level" data-level="8">
+      <div class="level-tag">🎧 FROM OJAS</div>
+      <h1 class="headline-hi md" lang="hi">तुम्हारे लिए</h1>
+      <p class="roman">tumhare liye <span class="tr">· unlock one at every milestone</span></p>
+      <ul class="notes" id="notesList"></ul>
+      <button class="replay" id="notesHome">← <span lang="hi">शुरुआत</span> · back to start</button>
+    </section>
+  </div>
+  </div>
+
+  <nav class="remote" aria-label="Move between screens">
+    <button class="remote-btn" id="backBtn"><span class="hi" lang="hi">◀ पीछे</span><span class="rm">peeche</span></button>
+    <button class="remote-btn" id="nextBtn"><span class="hi" lang="hi">आगे ▶</span><span class="rm">aage</span></button>
+  </nav>
+</main>
+
+<footer><span lang="hi">ओजस की तरफ़ से</span> · <span class="festive" id="footFestive">from Ojas, with love</span></footer>
+
+<div class="vault-sheet" id="vaultSheet" hidden role="dialog" aria-modal="true" aria-labelledby="vaultTitle">
+  <form class="vault-card" id="vaultForm" autocomplete="off">
+    <div class="vault-lock" aria-hidden="true">🔒</div>
+    <h2 id="vaultTitle" lang="hi">एक छोटा सा राज़</h2>
+    <p class="vault-sub">a little secret · enter the code Ojas gave you</p>
+    <input id="vaultCode" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="the code" placeholder="the code">
+    <p class="vault-err" id="vaultErr" role="alert"></p>
+    <button type="submit" class="vault-go" id="vaultGo">UNLOCK</button>
+    <button type="button" class="vault-later" id="vaultLater">not now</button>
+  </form>
+</div>
+
+<script src="phrases.js?v=2026-12-16.1"></script>
+<script src="words.js?v=2026-12-16.1"></script>
+<script src="script.js?v=2026-12-16.1"></script>
+
+</body>
+</html>
